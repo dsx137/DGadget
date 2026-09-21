@@ -17,11 +17,12 @@ source "$ROOT_DIR/base/STD.sh"
 ################### GLOBAL ###################
 NODES="${1:-"CN"}"
 THREAD_NUM="${2:-4}"
+IP_VERSION="$3"
 
-NODE_CN="https://wirelesscdn-download.xuexi.cn/publish/xuexi_android/latest/xuexi_android_10002068.apk"
+NODE_CN="https://mirrors.tuna.tsinghua.edu.cn/speedtest/100mb.bin"
 NODE_HK="http://hkg.download.datapacket.com/100mb.bin"
 NODE_JP="http://tyo.download.datapacket.com/100mb.bin"
-NODE_SG="https://sgp.proof.ovh.net/files/100Mb.dat"
+NODE_SG="http://sin.download.datapacket.com/100mb.bin"
 NODE_DE="http://fra.download.datapacket.com/100mb.bin"
 NODE_FR="http://par.download.datapacket.com/100mb.bin"
 NODE_US="http://lax.download.datapacket.com/100mb.bin"
@@ -77,7 +78,11 @@ function START_SPEEDTEST_TASK() {
     local url="$1"
     local progress_file="$2"
 
-    curl -fSL -o /dev/null -w "%{speed_download}"$'\n' "$url" 2>"$progress_file" >>"$DATA_TMP_FILE" &
+    if [ -n "$IP_VERSION" ]; then
+        curl -fSL "-$IP_VERSION" -o /dev/null -w "%{speed_download}"$'\n' "$url" 2>"$progress_file" >>"$DATA_TMP_FILE" &
+    else
+        curl -fSL -o /dev/null -w "%{speed_download}"$'\n' "$url" 2>"$progress_file" >>"$DATA_TMP_FILE" &
+    fi
 
     local pid="$!"
     SPEEDTEST_PIDS+=("$pid")
@@ -187,7 +192,14 @@ function SPEEDTEST() {
 
 function USAGE() {
     LOG "用法："
-    LOG "speedtest.sh [节点(CN,HK,JP,SG,DE,FR,US)] [线程数(4)]"
+    LOG "speedtest.sh [节点(CN,HK,JP,SG,DE,FR,US)] [线程数(4)] [IP版本(4/6)]"
+}
+
+function CHECK_PARAMS() {
+    if [ -n "$IP_VERSION" ] && [ "$IP_VERSION" != "4" ] && [ "$IP_VERSION" != "6" ]; then
+        return 1
+    fi
+    return 0
 }
 
 function EXIT() {
@@ -217,6 +229,9 @@ function MAIN() {
 
     LOG "节点: $NODES"
     LOG "线程数: $THREAD_NUM"
+    if [ -n "$IP_VERSION" ]; then
+        LOG "IP版本: $IP_VERSION"
+    fi
     LOG "开始测试..."
     LOG_ASCII_ART
     local nodes_arr=()
